@@ -33,7 +33,7 @@ export const App = ({ apartments = APARTMENTS, filterStore = store }: AppOptions
   }
 
   const main = h('main', { class: 'app__main' });
-  const root = h('div', { class: 'app' }, createBubbles(), Header(getCurrentPath()), main, Footer());
+  const root = h('div', { class: 'app' }, createBubbles(), Header(), main, Footer());
 
   let activePage: Page | null = null;
 
@@ -42,13 +42,23 @@ export const App = ({ apartments = APARTMENTS, filterStore = store }: AppOptions
   };
 
   const renderPage = (path: RoutePath): Page => {
+    const hash = window.location.hash;
+    if (hash.startsWith(`#${ROUTES.booking}`)) {
+      const slug = hash.split('/')[2];
+      const apartment = apartments.find((a) => a.slug === slug);
+      if (apartment) {
+        return { element: h('div', null, `Бронирование: ${apartment.title}`) };
+      }
+    }
+
     switch (path) {
       case ROUTES.catalog:
         return CatalogPage(filterStore, apartments, {
           onSelect: (apartment) => {
-            window.location.hash = `#${ROUTES.catalog}/${apartment.slug}`;
+            window.location.hash = `${ROUTES.booking}/${apartment.slug}`;
           },
         });
+
       case ROUTES.about:
       default:
         return {
@@ -79,7 +89,7 @@ export const App = ({ apartments = APARTMENTS, filterStore = store }: AppOptions
   renderRoute();
 
   window.addEventListener('hashchange', () => {
-    root.querySelector('header')?.replaceWith(Header(getCurrentPath()));
+    root.querySelector('header')?.replaceWith(Header());
     renderRoute();
   });
 

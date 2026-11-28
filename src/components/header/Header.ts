@@ -29,8 +29,11 @@ const createLogo = (): HTMLAnchorElement =>
     h('span', { class: 'header__wordmark' }, 'Гена ', h('span', { class: 'header__wordmark-accent' }, 'Букинг')),
   );
 
-const createLink = ({ path, label }: NavLink, activePath: RoutePath): HTMLAnchorElement => {
-  const isActive = path === activePath;
+const createLink = ({ path, label }: NavLink): HTMLAnchorElement => {
+  const hash = window.location.hash;
+  // Проверяем, что хэш начинается с пути ссылки и мы НЕ на странице бронирования
+  const isBooking = hash.startsWith(`#${ROUTES.booking}`);
+  const isActive = !isBooking && hash.includes(path);
 
   return h(
     'a',
@@ -51,7 +54,8 @@ const createLink = ({ path, label }: NavLink, activePath: RoutePath): HTMLAnchor
  *
  * @param activePath - Активный маршрут (результат getActivePath)
  */
-export const Header = (activePath: RoutePath): HTMLElement =>
+export const Header = (): HTMLElement =>
+  // убрали аргумент
   h(
     'header',
     { class: 'header' },
@@ -59,6 +63,6 @@ export const Header = (activePath: RoutePath): HTMLElement =>
       'div',
       { class: 'header__inner' },
       createLogo(),
-      h('nav', { class: 'header__nav' }, ...NAV_LINKS.map((link) => createLink(link, activePath))),
+      h('nav', { class: 'header__nav' }, ...NAV_LINKS.map((link) => createLink(link))),
     ),
   );
