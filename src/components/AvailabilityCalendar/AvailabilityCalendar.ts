@@ -9,6 +9,11 @@ import {
   IsoDate,
   YearMonth,
 } from '../../types';
+
+type CalendarDayCell = DayCellData & {
+  isInRange?: boolean;
+};
+
 import { h, svg } from '../../utils/dom';
 import './AvailabilityCalendar.scss';
 
@@ -120,8 +125,10 @@ const buildDayCell = (
   today: IsoDate,
   bookedDates: Record<IsoDate, BookingReason>,
   selectedSet: ReadonlySet<IsoDate>,
+  rangeStart: IsoDate | undefined,
+  rangeEnd: IsoDate | undefined,
   inspectedBusyDate: IsoDate | null,
-): DayCellData => {
+): CalendarDayCell => {
   const formattedDate = formatRuDate(iso);
 
   if (iso < today) {
@@ -137,6 +144,7 @@ const buildDayCell = (
   const busyReason = bookedDates[iso];
   const isBusy = Boolean(busyReason);
   const isSelected = !isBusy && selectedSet.has(iso);
+  const isInRange = !isBusy && !isSelected && Boolean(rangeStart && rangeEnd && iso > rangeStart && iso < rangeEnd);
   const isInspected = isBusy && inspectedBusyDate === iso;
 
   return {
@@ -146,6 +154,7 @@ const buildDayCell = (
     isPast: false,
     isBusy,
     isSelected,
+    isInRange,
     isInspected,
     statusLabel: isBusy ? 'занято' : 'своб.',
     ariaLabel: isBusy && busyReason ? buildBusyAriaLabel(formattedDate, busyReason) : `${formattedDate} — свободно`,
@@ -158,22 +167,26 @@ const buildMonthCells = (
   bookedDates: Record<IsoDate, BookingReason>,
   selectedDates: readonly IsoDate[],
   inspectedBusyDate: IsoDate | null,
-): DayCellData[] => {
+): CalendarDayCell[] => {
   const { year, monthIndex0 } = parseMonthKey(monthKey);
   const firstWeekdayMon0 = (new Date(Date.UTC(year, monthIndex0, 1)).getUTCDay() + 6) % 7;
   const daysInMonth = new Date(Date.UTC(year, monthIndex0 + 1, 0)).getUTCDate();
   const totalCells = Math.ceil((firstWeekdayMon0 + daysInMonth) / 7) * 7;
   const trailingEmptyCount = totalCells - (firstWeekdayMon0 + daysInMonth);
-  const selectedSet = new Set<IsoDate>(selectedDates);
 
-  const leadingEmpty: DayCellData[] = Array.from({ length: firstWeekdayMon0 }, () => ({ kind: 'empty' }));
-  const trailingEmpty: DayCellData[] = Array.from({ length: trailingEmptyCount }, () => ({ kind: 'empty' }));
+  const sortedSelected = [...selectedDates].sort();
+  const rangeStart = sortedSelected[0];
+  const rangeEnd = sortedSelected.length > 1 ? sortedSelected[sortedSelected.length - 1] : undefined;
+  const selectedSet = new Set<IsoDate>([rangeStart, rangeEnd].filter((d): d is IsoDate => Boolean(d)));
 
-  const days: DayCellData[] = Array.from({ length: daysInMonth }, (_, index) => {
+  const leadingEmpty: CalendarDayCell[] = Array.from({ length: firstWeekdayMon0 }, () => ({ kind: 'empty' }));
+  const trailingEmpty: CalendarDayCell[] = Array.from({ length: trailingEmptyCount }, () => ({ kind: 'empty' }));
+
+  const days: CalendarDayCell[] = Array.from({ length: daysInMonth }, (_, index) => {
     const dayNumber = index + 1;
     const iso = toIsoDate(year, monthIndex0, dayNumber);
 
-    return buildDayCell(iso, dayNumber, today, bookedDates, selectedSet, inspectedBusyDate);
+    return buildDayCell(iso, dayNumber, today, bookedDates, selectedSet, rangeStart, rangeEnd, inspectedBusyDate);
   });
 
   return [...leadingEmpty, ...days, ...trailingEmpty];
@@ -189,13 +202,14 @@ const getMonthBusyEntries = (monthKey: string, bookedDates: Record<IsoDate, Book
       reason: stripBusyPrefix(reason),
     }));
 
-const getDayClasses = (cell: DayCellData): string => {
+const getDayClasses = (cell: CalendarDayCell): string => {
   const classes = ['calendar__day'];
   if (cell.isPast) classes.push('calendar__day--past');
   else if (cell.isBusy) classes.push('calendar__day--busy');
   else classes.push('calendar__day--free');
 
   if (cell.isSelected) classes.push('calendar__day--selected');
+  if (cell.isInRange) classes.push('calendar__day--in-range');
   if (cell.isInspected) classes.push('calendar__day--inspected');
 
   return classes.join(' ');

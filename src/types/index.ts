@@ -68,6 +68,7 @@ export interface Booking extends DateRange {
   id: string;
   propertyId: string;
   userId: string;
+  guestName?: string;
   guests: number;
   totalPrice: number;
   status: BookingStatus;

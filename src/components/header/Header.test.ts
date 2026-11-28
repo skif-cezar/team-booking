@@ -46,11 +46,20 @@ describe('Header', () => {
     expect(about.hasAttribute('aria-current')).toBe(false);
   });
 
-  it.each(Object.values(ROUTES))('для пути %s подсвечена ровно одна ссылка', (path) => {
+  const NAV_ROUTES = Object.values(ROUTES).filter((route) => route !== ROUTES.booking);
+
+  it.each(NAV_ROUTES)('для пути %s подсвечена ровно одна ссылка', (path) => {
     const header = Header(path);
 
     expect(header.querySelectorAll('.header__link--active')).toHaveLength(1);
     expect(header.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+  });
+
+  it('для пути /booking ни одна ссылка не подсвечена', () => {
+    const header = Header(ROUTES.booking);
+
+    expect(header.querySelectorAll('.header__link--active')).toHaveLength(0);
+    expect(header.querySelectorAll('[aria-current="page"]')).toHaveLength(0);
   });
 
   it('у всех ссылок навигации есть базовый класс', () => {

@@ -18,6 +18,7 @@
   }
 
   &__card {
+    margin-top: 1rem;
     padding: 24px;
     background-color: $color-surface;
     border: 2px solid $border-card;
@@ -266,8 +267,17 @@
     font-weight: 700;
   }
 
+  /* На макете у крайних выбранных дат скрыта подпись «своб.» */
   &__day--free.calendar__day--selected .calendar__day-status {
-    color: $color-surface;
+    display: none;
+  }
+
+  /* Даты между выбранными (диапазон) */
+  &__day--free.calendar__day--in-range {
+    background-color: $color-hover;
+    border-color: $color-coral;
+    color: $color-text;
+    font-weight: 700;
   }
 
   /* Уведомление при клике на занятую дату */

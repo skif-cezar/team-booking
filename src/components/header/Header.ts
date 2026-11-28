@@ -29,18 +29,15 @@ const createLogo = (): HTMLAnchorElement =>
     h('span', { class: 'header__wordmark' }, 'Гена ', h('span', { class: 'header__wordmark-accent' }, 'Букинг')),
   );
 
-const createLink = ({ path, label }: NavLink): HTMLAnchorElement => {
-  const hash = window.location.hash;
-  // Проверяем, что хэш начинается с пути ссылки и мы НЕ на странице бронирования
-  const isBooking = hash.startsWith(`#${ROUTES.booking}`);
-  const isActive = !isBooking && hash.includes(path);
+const createLink = ({ path, label }: NavLink, activePath: RoutePath): HTMLAnchorElement => {
+  // На странице бронирования навигация не подсвечивается
+  const isActive = path === activePath;
 
   return h(
     'a',
     {
       class: isActive ? 'header__link header__link--active' : 'header__link',
       href: `#${path}`,
-      // null не создаёт атрибут: aria-current есть только у активной ссылки
       'aria-current': isActive ? 'page' : null,
     },
     label,
@@ -49,13 +46,11 @@ const createLink = ({ path, label }: NavLink): HTMLAnchorElement => {
 
 /**
  * Шапка сайта: логотип и навигация «О нас» / «Поиск жилья».
- * Ссылка, совпадающая с `activePath`, получает класс `header__link--active`
- * и атрибут `aria-current="page"`.
  *
- * @param activePath - Активный маршрут (результат getActivePath)
+ * @param activePath - Активный маршрут (результат getActivePath); на странице
+ *   бронирования передавайте путь, которого нет в NAV_LINKS, чтобы ничего не подсвечивалось
  */
-export const Header = (): HTMLElement =>
-  // убрали аргумент
+export const Header = (activePath: RoutePath): HTMLElement =>
   h(
     'header',
     { class: 'header' },
@@ -63,6 +58,6 @@ export const Header = (): HTMLElement =>
       'div',
       { class: 'header__inner' },
       createLogo(),
-      h('nav', { class: 'header__nav' }, ...NAV_LINKS.map((link) => createLink(link))),
+      h('nav', { class: 'header__nav' }, ...NAV_LINKS.map((link) => createLink(link, activePath))),
     ),
   );

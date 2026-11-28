@@ -6,6 +6,7 @@ import { DEFAULT_ROUTE, getActivePath, RoutePath, ROUTES, shouldScrollToCatalog 
 import './App.scss';
 import { AppOptions, Page } from '../types';
 import { CatalogPage } from '../components/Catalog/CatalogPage';
+import { createBookingPage } from '../features/booking/BookingPage';
 import { store } from '../features/filtering/store';
 import { APARTMENTS } from '../data/properties';
 
@@ -27,13 +28,16 @@ const createBubbles = (): HTMLElement =>
  * будет вставлять содержимое страниц.
  */
 export const App = ({ apartments = APARTMENTS, filterStore = store }: AppOptions = {}): HTMLElement => {
-  // Принудительно ставим стартовый хэш #/about без лишней записи в истории браузера
-  if (window.location.hash !== INITIAL_HASH) {
+  // Ставим стартовый хэш #/about только если адресная строка пустая
+  if (window.location.hash !== INITIAL_HASH && !window.location.hash.startsWith(`#${ROUTES.booking}`)) {
     window.history.replaceState(null, '', INITIAL_HASH);
   }
 
   const main = h('main', { class: 'app__main' });
-  const root = h('div', { class: 'app' }, createBubbles(), Header(), main, Footer());
+  const headerPath = (): RoutePath =>
+    window.location.hash.startsWith(`#${ROUTES.booking}`) ? ROUTES.booking : getCurrentPath();
+
+  const root = h('div', { class: 'app' }, createBubbles(), Header(headerPath()), main, Footer());
 
   let activePage: Page | null = null;
 
@@ -47,7 +51,7 @@ export const App = ({ apartments = APARTMENTS, filterStore = store }: AppOptions
       const slug = hash.split('/')[2];
       const apartment = apartments.find((a) => a.slug === slug);
       if (apartment) {
-        return { element: h('div', null, `Бронирование: ${apartment.title}`) };
+        return createBookingPage(apartment);
       }
     }
 
@@ -89,7 +93,7 @@ export const App = ({ apartments = APARTMENTS, filterStore = store }: AppOptions
   renderRoute();
 
   window.addEventListener('hashchange', () => {
-    root.querySelector('header')?.replaceWith(Header());
+    root.querySelector('header')?.replaceWith(Header(headerPath()));
     renderRoute();
   });
 
