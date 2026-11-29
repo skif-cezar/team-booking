@@ -1,4 +1,4 @@
-import { MONTHS_GENITIVE_RU, MONTHS_RU, WEEKDAYS_RU } from '../../features/filtering/constants';
+import { MONTHS_RU, WEEKDAYS_RU } from '../../features/filtering/constants';
 import {
   AvailabilityCalendarComponent,
   AvailabilityCalendarState,
@@ -15,6 +15,7 @@ type CalendarDayCell = DayCellData & {
 };
 
 import { h, svg } from '../../utils/dom';
+import { formatRuDate } from '../../utils/parse';
 import './AvailabilityCalendar.scss';
 
 const pad2 = (value: number): string => String(value).padStart(2, '0');
@@ -54,14 +55,6 @@ const formatMonthTitle = (monthKey: string): string => {
   const { year, monthIndex0 } = parseMonthKey(monthKey);
 
   return `${MONTHS_RU[monthIndex0]} ${year}`;
-};
-
-const formatRuDate = (iso: IsoDate): string => {
-  const [yearStr, monthStr, dayStr] = iso.split('-');
-  const rawMonth = Number(monthStr);
-  const monthIndex0 = Number.isInteger(rawMonth) && rawMonth >= 1 && rawMonth <= 12 ? rawMonth - 1 : 0;
-
-  return `${Number(dayStr)} ${MONTHS_GENITIVE_RU[monthIndex0]} ${Number(yearStr)}`;
 };
 
 const stripBusyPrefix = (reason: BookingReason): string => reason.replace(/^Занято:\s*/i, '');

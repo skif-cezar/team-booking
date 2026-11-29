@@ -41,8 +41,9 @@ export const parseSort = (raw: string): SortOrder => {
 
 export const formatRuDate = (iso: IsoDate): string => {
   const [year, month, day] = iso.split('-');
+  const monthIndex0 = Number(month) - 1;
 
-  return `${Number(day)} ${MONTHS_GENITIVE_RU[Number(month) - 1]} ${year}`;
+  return `${Number(day)} ${MONTHS_GENITIVE_RU[monthIndex0] ?? ''} ${year}`.trim();
 };
 
 export const pluralizeNights = (count: number): string => {

@@ -1,4 +1,4 @@
-import { Apartment, Booking, BookingReason, IsoDate, Page } from '../../types';
+import { Apartment, Booking, BookingReason, ConfirmedBooking, IsoDate, Page } from '../../types';
 import { h, svg } from '../../utils/dom';
 import { createAvailabilityCalendar } from '../../components/AvailabilityCalendar/AvailabilityCalendar';
 import {
@@ -9,43 +9,11 @@ import {
 } from './bookingService';
 import { areBookedDatesAvailable, toUtc } from './booking';
 import { createAmenityIcon } from '../../utils/amenityIcons';
-import { MONTHS_GENITIVE_RU } from '../filtering/constants';
+import { formatPrice, formatRuDate, pluralizeGuests, pluralizeNights } from '../../utils/parse';
 import './BookingPage.scss';
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 const BUSY_RANGE_NOTICE = 'В выбранном промежутке есть занятые даты. Выберите свободный интервал подряд.';
-
-interface ConfirmedBooking {
-  code: string;
-  guestName: string;
-  checkIn: IsoDate;
-  checkOut: IsoDate;
-  nights: number;
-  totalPrice: number;
-}
-
-const formatRuDate = (iso: IsoDate): string => {
-  const [year, month, day] = iso.split('-');
-  return `${Number(day)} ${MONTHS_GENITIVE_RU[Number(month) - 1]} ${year}`;
-};
-
-const pluralizeNights = (count: number): string => {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return `${count} ночь`;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return `${count} ночи`;
-  return `${count} ночей`;
-};
-
-const pluralizeGuests = (count: number): string => {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return `${count} гость`;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return `${count} гостя`;
-  return `${count} гостей`;
-};
-
-const formatPrice = (price: number): string => (price === 0 ? 'Бесплатно' : `${price.toLocaleString('ru-RU')} ₽`);
 
 const countNightsBetween = (checkIn: IsoDate, checkOut: IsoDate): number => {
   const start = toUtc(checkIn);
