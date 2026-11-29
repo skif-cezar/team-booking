@@ -1,45 +1,14 @@
-import { Apartment, Page, IsoDate } from '../../types';
+import { Apartment, Page, IsoDate, ConfirmedBooking } from '../../types';
 import { h, svg } from '../../utils/dom';
 import { createAvailabilityCalendar } from '../../components/AvailabilityCalendar/AvailabilityCalendar';
 import { saveBooking } from './bookingService';
-import { toUtc } from './booking';
+import { areBookedDatesAvailable, toUtc } from './booking';
 import { createAmenityIcon } from '../../utils/amenityIcons';
-import { MONTHS_GENITIVE_RU } from '../filtering/constants';
 import './BookingPage.scss';
+import { formatRuDate, pluralizeNights, formatPrice, pluralizeGuests } from '../../utils/parse';
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
-
-interface ConfirmedBooking {
-  code: string;
-  guestName: string;
-  checkIn: IsoDate;
-  checkOut: IsoDate;
-  nights: number;
-  totalPrice: number;
-}
-
-const formatRuDate = (iso: IsoDate): string => {
-  const [year, month, day] = iso.split('-');
-  return `${Number(day)} ${MONTHS_GENITIVE_RU[Number(month) - 1]} ${year}`;
-};
-
-const pluralizeNights = (count: number): string => {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return `${count} ночь`;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return `${count} ночи`;
-  return `${count} ночей`;
-};
-
-const pluralizeGuests = (count: number): string => {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return `${count} гость`;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return `${count} гостя`;
-  return `${count} гостей`;
-};
-
-const formatPrice = (price: number): string => (price === 0 ? 'Бесплатно' : `${price.toLocaleString('ru-RU')} ₽`);
+const BUSY_RANGE_NOTICE = 'В выбранном промежутке есть занятые даты. Выберите свободный интервал подряд.';
 
 const createPinIcon = (): SVGElement =>
   svg(
@@ -276,14 +245,42 @@ export const createBookingPage = (apartment: Apartment): Page => {
     if (!checkIn || (checkIn && checkOut)) {
       checkIn = date;
       checkOut = null;
+      calendar.clearNotice();
+      render();
     } else if (date > checkIn) {
-      checkOut = date;
+      trySelectCheckOut(date);
     } else {
       checkIn = date;
       checkOut = null;
+      calendar.clearNotice();
+      render();
     }
-    render();
   });
+
+  const trySelectCheckOut = (candidateOut: IsoDate): boolean => {
+    if (!checkIn) {
+      checkIn = candidateOut;
+      checkOut = null;
+      return true;
+    }
+
+    const isAvailable = areBookedDatesAvailable(apartment.bookedDates, {
+      checkIn,
+      checkOut: candidateOut,
+    });
+
+    if (!isAvailable) {
+      checkOut = null;
+      render();
+      calendar.showNotice(BUSY_RANGE_NOTICE);
+      return false;
+    }
+
+    checkOut = candidateOut;
+    calendar.clearNotice();
+    render();
+    return true;
+  };
 
   const createBookingCard = (): HTMLElement => {
     const { nights, isDatesValid, servicesCount, servicesTotal, rentTotal, grandTotal } = calculatePricing();
@@ -380,8 +377,19 @@ export const createBookingPage = (apartment: Apartment): Page => {
               class: 'booking-page__input',
               value: checkIn ?? '',
               onChange: (e: Event) => {
-                checkIn = (e.target as HTMLInputElement).value as IsoDate;
-                if (checkOut && checkOut <= checkIn) checkOut = null;
+                const nextCheckIn = (e.target as HTMLInputElement).value as IsoDate;
+                checkIn = nextCheckIn || null;
+                if (checkIn && checkOut) {
+                  if (checkOut <= checkIn) {
+                    checkOut = null;
+                    calendar.clearNotice();
+                    render();
+                    return;
+                  }
+                  trySelectCheckOut(checkOut);
+                  return;
+                }
+                calendar.clearNotice();
                 render();
               },
             }),
@@ -396,7 +404,19 @@ export const createBookingPage = (apartment: Apartment): Page => {
               value: checkOut ?? '',
               min: checkIn ?? undefined,
               onChange: (e: Event) => {
-                checkOut = (e.target as HTMLInputElement).value as IsoDate;
+                const nextCheckOut = (e.target as HTMLInputElement).value as IsoDate;
+                if (!nextCheckOut) {
+                  checkOut = null;
+                  calendar.clearNotice();
+                  render();
+                  return;
+                }
+                if (checkIn && nextCheckOut > checkIn) {
+                  trySelectCheckOut(nextCheckOut);
+                  return;
+                }
+                checkOut = nextCheckOut;
+                calendar.clearNotice();
                 render();
               },
             }),

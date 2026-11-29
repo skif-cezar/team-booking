@@ -142,3 +142,12 @@ export interface BusyNoticeState {
   formattedDate: string;
   reasonText: string;
 }
+
+export interface ConfirmedBooking {
+  code: string;
+  guestName: string;
+  checkIn: IsoDate;
+  checkOut: IsoDate;
+  nights: number;
+  totalPrice: number;
+}
