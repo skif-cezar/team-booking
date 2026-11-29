@@ -321,10 +321,19 @@ export const createBookingPage = (apartment: Apartment): Page => {
     };
   };
 
+  const resetRangeWithNotice = (): void => {
+    checkIn = null;
+    checkOut = null;
+    render();
+    calendar.showNotice(BUSY_RANGE_NOTICE);
+  };
+
   const trySelectCheckOut = (candidateOut: IsoDate): boolean => {
     if (!checkIn) {
       checkIn = candidateOut;
       checkOut = null;
+      calendar.clearNotice();
+      render();
       return true;
     }
 
@@ -335,9 +344,7 @@ export const createBookingPage = (apartment: Apartment): Page => {
     });
 
     if (!isAvailable) {
-      checkOut = null;
-      render();
-      calendar.showNotice(BUSY_RANGE_NOTICE);
+      resetRangeWithNotice();
       return false;
     }
 
@@ -353,14 +360,18 @@ export const createBookingPage = (apartment: Apartment): Page => {
       checkOut = null;
       calendar.clearNotice();
       render();
-    } else if (date > checkIn) {
-      trySelectCheckOut(date);
-    } else {
+      return;
+    }
+
+    if (date <= checkIn) {
       checkIn = date;
       checkOut = null;
       calendar.clearNotice();
       render();
+      return;
     }
+
+    trySelectCheckOut(date);
   });
 
   const handleCancelBooking = (bookingId: string): void => {
@@ -398,9 +409,7 @@ export const createBookingPage = (apartment: Apartment): Page => {
           });
 
           if (!isAvailable) {
-            checkOut = null;
-            render();
-            calendar.showNotice(BUSY_RANGE_NOTICE);
+            resetRangeWithNotice();
             return;
           }
 
