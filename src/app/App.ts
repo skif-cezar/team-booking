@@ -87,6 +87,8 @@ export const App = ({ apartments = APARTMENTS, filterStore = store }: AppOptions
       setTimeout(() => {
         document.querySelector('#catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 100);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
     }
   };
 
