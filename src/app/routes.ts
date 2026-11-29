@@ -2,6 +2,7 @@
 export const ROUTES = {
   about: '/about',
   catalog: '/catalog',
+  booking: '/booking',
 } as const;
 
 export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES];

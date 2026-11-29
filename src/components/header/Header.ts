@@ -30,6 +30,7 @@ const createLogo = (): HTMLAnchorElement =>
   );
 
 const createLink = ({ path, label }: NavLink, activePath: RoutePath): HTMLAnchorElement => {
+  // На странице бронирования навигация не подсвечивается
   const isActive = path === activePath;
 
   return h(
@@ -37,7 +38,6 @@ const createLink = ({ path, label }: NavLink, activePath: RoutePath): HTMLAnchor
     {
       class: isActive ? 'header__link header__link--active' : 'header__link',
       href: `#${path}`,
-      // null не создаёт атрибут: aria-current есть только у активной ссылки
       'aria-current': isActive ? 'page' : null,
     },
     label,
@@ -46,10 +46,9 @@ const createLink = ({ path, label }: NavLink, activePath: RoutePath): HTMLAnchor
 
 /**
  * Шапка сайта: логотип и навигация «О нас» / «Поиск жилья».
- * Ссылка, совпадающая с `activePath`, получает класс `header__link--active`
- * и атрибут `aria-current="page"`.
  *
- * @param activePath - Активный маршрут (результат getActivePath)
+ * @param activePath - Активный маршрут (результат getActivePath); на странице
+ *   бронирования передавайте путь, которого нет в NAV_LINKS, чтобы ничего не подсвечивалось
  */
 export const Header = (activePath: RoutePath): HTMLElement =>
   h(
