@@ -1,6 +1,27 @@
 @use '../../styles/variables' as *;
 @use '../../styles/mixins' as *;
 
+$card-border: #ffe0d6;
+$card-tint: #fff9f7;
+$service-selected-bg: #ffe3e0;
+$cta-bg: #cf3554;
+$cta-hover-bg: #b82946;
+$star-color: #f5a524;
+$title-outline: #ffffff;
+$title-shadow: #0b4f8a;
+$success-bg: #e4f3eb;
+$success-border: #9bd1b5;
+$success-text: #155c39;
+$success-title: #114d2f;
+$success-body: #1a6640;
+
+@mixin card-surface($radius: 1.5rem, $padding: 1.5rem) {
+  padding: $padding;
+  background: $color-surface;
+  border: 2px solid $card-border;
+  border-radius: $radius;
+}
+
 .booking-page {
   @include container;
 
@@ -66,259 +87,6 @@
     margin-bottom: 2rem;
   }
 
-  // Секция-карточка (фон, рамка, отступы)
-  &__section {
-    display: flex;
-    flex-direction: column;
-    padding: 2rem;
-    background: $color-surface;
-    border: 2px solid #ffe0d6;
-    border-radius: 1.5rem;
-    margin-bottom: 2rem;
-    row-gap: 16px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
-
-    h2 {
-      margin: 0 0 1.5rem;
-      font-size: 1.5rem;
-      font-weight: 800;
-      color: $color-text;
-    }
-
-    p {
-      margin: 0 0 1rem;
-      font-size: 0.9375rem;
-      line-height: 1.7;
-      color: $color-text-muted;
-
-      &:last-child {
-        margin-bottom: 0;
-      }
-    }
-  }
-
-  &__info {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-
-    h2 {
-      margin: 0;
-      font-size: 1.5rem;
-      font-weight: 800;
-      color: $color-text;
-    }
-
-    p {
-      margin: 0;
-      margin-top: 0.3rem;
-      font-size: 0.9rem;
-      line-height: 1.5;
-      color: $color-text-muted;
-      max-width: 68ch;
-    }
-  }
-
-  &__image-wrap {
-    margin-bottom: 1.5rem;
-    overflow: hidden;
-    border-radius: 1.5rem;
-    aspect-ratio: 16 / 10; // Резервирует высоту до отрисовки <img>
-    background: $color-hover;
-  }
-
-  &__image {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-
-  // Сетка удобств
-  &__amenities {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 1rem;
-  }
-
-  // Карточка удобства
-  &__amenity {
-    display: flex;
-    gap: 1rem;
-    padding: 1rem;
-    background: $color-surface;
-    border: 2px solid #ffe0d6;
-    border-radius: 1.25rem;
-    align-items: flex-start;
-
-    & > div {
-      h3 {
-        margin: 0;
-        font-size: 0.875rem;
-        font-weight: 800;
-        color: $color-text;
-      }
-
-      p {
-        margin: 0.25rem 0 0;
-        font-size: 0.75rem;
-        line-height: 1.4;
-        color: $color-text-muted;
-      }
-    }
-  }
-
-  &__amenity-icon {
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    border-radius: 50%;
-    background: $color-hover;
-    color: $color-coral-dark;
-
-    svg {
-      width: 20px;
-      height: 20px;
-    }
-  }
-
-  &__section-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    margin-top: 2.5rem;
-    gap: 1rem;
-  }
-
-  &__section-hint {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: $color-text-muted;
-  }
-
-  &__services {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    margin-bottom: 2rem;
-  }
-
-  &__service {
-    display: flex;
-    align-items: flex-start;
-    gap: 1rem;
-    padding: 1.25rem;
-    background: $color-surface;
-    border: 2px solid #ffe0d6;
-    border-radius: 1.5rem;
-    cursor: pointer;
-    transition: background $transition-fast;
-
-    & > div {
-      h3 {
-        margin: 0;
-        font-size: 0.875rem;
-        font-weight: 800;
-        color: $color-text;
-      }
-
-      p {
-        margin: 0.25rem 0 0;
-        font-size: 0.75rem;
-        line-height: 1.4;
-        color: $color-text-muted;
-      }
-    }
-
-    &:hover {
-      background: $color-field;
-    }
-
-    &:has(.booking-page__checkbox:checked) {
-      background: #ffe3e0;
-      border-color: $color-coral;
-    }
-  }
-
-  &__checkbox {
-    width: 1.25rem;
-    height: 1.25rem;
-    margin-top: 0.25rem;
-    cursor: pointer;
-    accent-color: $color-coral;
-  }
-
-  &__service-info {
-    flex: 1;
-  }
-
-  &__service-title {
-    display: block;
-    font-size: 0.9375rem;
-    font-weight: 800;
-    color: $color-text;
-  }
-
-  &__service-desc {
-    margin: 0.25rem 0 0;
-    font-size: 0.75rem;
-    color: $color-text-muted;
-  }
-
-  &__service-price {
-    text-align: right;
-    flex-shrink: 0;
-  }
-
-  &__price-amount {
-    display: block;
-    font-size: 0.9375rem;
-    font-weight: 900;
-    color: $color-text;
-  }
-
-  &__price-unit {
-    display: block;
-    font-size: 0.75rem;
-    color: $color-text-muted;
-  }
-
-  &__rules {
-    margin: 0 0 1rem 0;
-    padding: 0;
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  &__rule {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
-    padding: 1rem;
-    background: $color-surface;
-    border: 2px solid #ffe0d6;
-    border-radius: 1rem;
-    font-size: 0.875rem;
-    color: $color-text;
-    line-height: 1.5;
-    align-items: center;
-  }
-
-  &__rule-num {
-    flex-shrink: 0;
-    padding: 0.1rem 0.5rem;
-    background: $color-hover;
-    color: $color-coral-dark;
-    font-weight: 800;
-    font-size: 0.75rem;
-    border-radius: 1rem;
-  }
-
   &__meta {
     display: flex;
     flex-wrap: wrap;
@@ -364,7 +132,29 @@
     flex-shrink: 0;
     width: 1rem;
     height: 1rem;
-    color: #f5a524;
+    color: $star-color;
+  }
+
+  &__title {
+    margin: 0.8rem 0;
+    font-size: 2.75rem;
+    line-height: 1.1;
+    letter-spacing: -1.2px;
+    color: $color-blue;
+    text-shadow:
+      3px 0 $title-outline,
+      -3px 0 $title-outline,
+      0 3px $title-outline,
+      0 -3px $title-outline,
+      2px 2px $title-outline,
+      -2px -2px $title-outline,
+      2px -2px $title-outline,
+      -2px 2px $title-outline,
+      0 6px 0 $title-shadow;
+
+    @include respond-down('md') {
+      font-size: 1.5rem;
+    }
   }
 
   &__facts {
@@ -375,29 +165,6 @@
     color: $color-text-muted;
   }
 
-  &__title {
-    margin: 0.8rem 0;
-    font-size: 2.75rem;
-    line-height: 1.1;
-    letter-spacing: -1.2px;
-    color: $color-blue;
-    text-shadow:
-      3px 0 #ffffff,
-      -3px 0 #ffffff,
-      0 3px #ffffff,
-      0 -3px #ffffff,
-      2px 2px #ffffff,
-      -2px -2px #ffffff,
-      2px -2px #ffffff,
-      -2px 2px #ffffff,
-      0 6px 0 #0b4f8a;
-
-    @include respond-down('md') {
-      font-size: 1.5rem;
-    }
-  }
-
-  // Левая колонка шире, правая — модуль бронирования
   &__layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 380px;
@@ -408,6 +175,314 @@
       grid-template-columns: 1fr;
       gap: 1.5rem;
     }
+  }
+
+  &__info {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+
+    h2 {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: $color-text;
+    }
+
+    p {
+      margin: 0.3rem 0 0;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: $color-text-muted;
+      max-width: 68ch;
+    }
+  }
+
+  &__image-wrap {
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+    border-radius: 1.5rem;
+    aspect-ratio: 16 / 10;
+    background: $color-hover;
+  }
+
+  &__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  &__section {
+    @include card-surface(1.5rem, 2rem);
+
+    display: flex;
+    flex-direction: column;
+    row-gap: 1rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+
+    h2 {
+      margin-bottom: 1.5rem;
+    }
+
+    p {
+      margin: 0 0 1rem;
+      font-size: 0.9375rem;
+      line-height: 1.7;
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+  }
+
+  &__amenities {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1rem;
+  }
+
+  &__amenity {
+    @include card-surface(1.25rem, 1rem);
+
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+
+    & > div {
+      h3 {
+        margin: 0;
+        font-size: 0.875rem;
+        font-weight: 800;
+        color: $color-text;
+      }
+
+      p {
+        margin: 0.25rem 0 0;
+        font-size: 0.75rem;
+        line-height: 1.4;
+      }
+    }
+  }
+
+  &__amenity-icon {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: $color-hover;
+    color: $color-coral-dark;
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+  }
+
+  &__section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    margin-top: 2.5rem;
+    gap: 1rem;
+  }
+
+  &__section-hint {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: $color-text-muted;
+  }
+
+  &__services {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-bottom: 2rem;
+  }
+
+  &__service {
+    @include card-surface(1.5rem, 1.25rem);
+
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    cursor: pointer;
+    transition:
+      background $transition-fast,
+      border-color $transition-fast;
+
+    &:hover {
+      background: $color-field;
+    }
+
+    &:has(.booking-page__checkbox:checked) {
+      background: $service-selected-bg;
+      border-color: $color-coral;
+    }
+  }
+
+  &__checkbox {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: 0.25rem;
+    cursor: pointer;
+    accent-color: $color-coral;
+  }
+
+  &__service-info {
+    flex: 1;
+  }
+
+  &__service-title {
+    display: block;
+    font-size: 0.9375rem;
+    font-weight: 800;
+    color: $color-text;
+  }
+
+  &__service-desc {
+    margin: 0.25rem 0 0;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: $color-text-muted;
+  }
+
+  &__service-price {
+    text-align: right;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__price-amount {
+    display: block;
+    font-size: 0.9375rem;
+    font-weight: 900;
+    color: $color-text;
+  }
+
+  &__price-unit {
+    display: block;
+    font-size: 0.75rem;
+    color: $color-text-muted;
+  }
+
+  &__rules {
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  &__rule {
+    @include card-surface(1rem, 1rem);
+
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.875rem;
+    color: $color-text;
+    line-height: 1.5;
+  }
+
+  &__rule-num {
+    flex-shrink: 0;
+    padding: 0.1rem 0.5rem;
+    background: $color-hover;
+    color: $color-coral-dark;
+    font-weight: 800;
+    font-size: 0.75rem;
+    border-radius: 1rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  // Блок пользовательских броней и отмены
+  &__user-bookings {
+    @include card-surface(1.5rem, 1.5rem);
+
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-top: 1.5rem;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+  }
+
+  &__user-bookings-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  &__user-booking-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.125rem;
+    background: $card-tint;
+    border: 1.5px solid $card-border;
+    border-radius: 1.125rem;
+
+    @include respond-down('sm') {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+
+  &__user-booking-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  &__user-booking-dates {
+    font-size: 0.9375rem;
+    font-weight: 800;
+    color: $color-text;
+  }
+
+  &__user-booking-meta {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: $color-text-muted;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__cancel-btn {
+    flex-shrink: 0;
+    height: 2.375rem;
+    padding-inline: 1rem;
+    border: 1.5px solid rgba($cta-bg, 0.35);
+    border-radius: $radius-pill;
+    background: $color-surface;
+    color: $cta-bg;
+    font-family: inherit;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background $transition-fast,
+      border-color $transition-fast,
+      color $transition-fast;
+
+    &:hover {
+      background: $cta-bg;
+      border-color: $cta-bg;
+      color: $color-surface;
+    }
+
+    @include focus-ring;
   }
 
   // Липкий модуль бронирования
@@ -421,66 +496,11 @@
   }
 
   &__card {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    padding: 1.5rem;
-    background: $color-surface;
-    border: 2px solid $color-border;
-    border-radius: 1.5rem;
-    box-shadow: 0 8px 24px rgba($color-coral, 0.12);
-  }
+    @include card-surface(1.5rem, 1.5rem);
 
-  &__price {
-    padding-bottom: 1rem;
-    border-bottom: 1px solid $color-border;
-    font-size: 1.5rem;
-    font-weight: 900;
-    font-variant-numeric: tabular-nums;
-    color: $color-text;
-  }
-
-  &__cta {
-    width: 100%;
-    height: 3rem;
-    border: 0;
-    border-radius: $radius-pill;
-    background: $color-coral-dark;
-    color: $color-surface;
-    font-size: 0.9375rem;
-    font-weight: 800;
-    cursor: pointer;
-    transition: background $transition-fast;
-
-    &:hover:not(:disabled) {
-      background: $color-coral-darker;
-    }
-
-    &:disabled {
-      background: $color-border;
-      color: $color-text-muted;
-      cursor: not-allowed;
-    }
-
-    @include focus-ring;
-  }
-  &__booking {
-    position: sticky;
-    top: calc(#{$header-height} + 1.5rem);
-
-    @include respond-down('lg') {
-      position: static;
-    }
-  }
-
-  &__card {
     display: flex;
     flex-direction: column;
     gap: 1.125rem;
-    padding: 1.5rem;
-    background: $color-surface;
-    border: 2px solid #ffe0d6;
-    border-radius: 1.5rem;
     box-shadow: 0 8px 24px rgba($color-coral, 0.08);
   }
 
@@ -508,7 +528,7 @@
   &__guests-badge {
     padding: 0.25rem 0.625rem;
     border-radius: $radius-pill;
-    background: #ffe8e5;
+    background: $service-selected-bg;
     color: $color-coral-dark;
     font-size: 0.75rem;
     font-weight: 700;
@@ -540,9 +560,9 @@
     width: 100%;
     height: 2.75rem;
     padding-inline: 0.875rem;
-    border: 2px solid #ffe0d6;
+    border: 2px solid $card-border;
     border-radius: 0.875rem;
-    background: #fff9f7;
+    background: $card-tint;
     font-family: inherit;
     font-size: 0.875rem;
     font-weight: 600;
@@ -592,10 +612,16 @@
     justify-content: space-between;
     padding-top: 0.5rem;
     padding-bottom: 0.875rem;
-    border-bottom: 1px solid #ffe0d6;
+    border-bottom: 1px solid $card-border;
     font-size: 0.875rem;
     font-weight: 600;
     color: $color-text-muted;
+  }
+
+  &__services-price {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: $color-text;
   }
 
   &__total-row {
@@ -614,7 +640,7 @@
     margin-top: 0.25rem;
     border: 0;
     border-radius: $radius-pill;
-    background: #cf3554;
+    background: $cta-bg;
     color: $color-surface;
     font-size: 0.9375rem;
     font-weight: 800;
@@ -624,7 +650,7 @@
       transform $transition-fast;
 
     &:hover:not(:disabled) {
-      background: #b82946;
+      background: $cta-hover-bg;
     }
 
     &:active:not(:disabled) {
@@ -638,17 +664,17 @@
 
     @include focus-ring;
   }
-  // Плашка успешного бронирования
+
   &__success {
     display: flex;
     flex-direction: column;
     gap: 0.625rem;
     margin-top: 0.25rem;
     padding: 1.125rem 1.25rem;
-    background-color: #e4f3eb;
-    border: 1.5px solid #9bd1b5;
+    background-color: $success-bg;
+    border: 1.5px solid $success-border;
     border-radius: 1.25rem;
-    color: #155c39;
+    color: $success-text;
   }
 
   &__success-title {
@@ -657,7 +683,7 @@
     gap: 0.5rem;
     font-size: 0.9375rem;
     font-weight: 800;
-    color: #114d2f;
+    color: $success-title;
   }
 
   &__success-icon {
@@ -669,11 +695,11 @@
     margin: 0;
     font-size: 0.8125rem;
     line-height: 1.5;
-    color: #1a6640;
+    color: $success-body;
 
     strong {
       font-weight: 800;
-      color: #114d2f;
+      color: $success-title;
     }
   }
 
@@ -685,7 +711,7 @@
     font-size: 0.75rem;
     font-weight: 700;
     line-height: 1.35;
-    color: #155c39;
+    color: $success-text;
   }
 
   &__success-check {

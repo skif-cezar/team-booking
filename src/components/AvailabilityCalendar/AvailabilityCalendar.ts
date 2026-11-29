@@ -1,4 +1,4 @@
-import { MONTHS_GENITIVE_RU, MONTHS_RU, WEEKDAYS_RU } from '../../features/filtering/constants';
+import { MONTHS_RU, WEEKDAYS_RU } from '../../features/filtering/constants';
 import {
   AvailabilityCalendarComponent,
   AvailabilityCalendarState,
@@ -15,6 +15,7 @@ type CalendarDayCell = DayCellData & {
 };
 
 import { h, svg } from '../../utils/dom';
+import { formatRuDate } from '../../utils/parse';
 import './AvailabilityCalendar.scss';
 
 const pad2 = (value: number): string => String(value).padStart(2, '0');
@@ -54,14 +55,6 @@ const formatMonthTitle = (monthKey: string): string => {
   const { year, monthIndex0 } = parseMonthKey(monthKey);
 
   return `${MONTHS_RU[monthIndex0]} ${year}`;
-};
-
-const formatRuDate = (iso: IsoDate): string => {
-  const [yearStr, monthStr, dayStr] = iso.split('-');
-  const rawMonth = Number(monthStr);
-  const monthIndex0 = Number.isInteger(rawMonth) && rawMonth >= 1 && rawMonth <= 12 ? rawMonth - 1 : 0;
-
-  return `${Number(dayStr)} ${MONTHS_GENITIVE_RU[monthIndex0]} ${Number(yearStr)}`;
 };
 
 const stripBusyPrefix = (reason: BookingReason): string => reason.replace(/^Занято:\s*/i, '');
@@ -362,11 +355,15 @@ const createSummaryItem = (entry: BusyDateEntry): HTMLElement =>
 export const createAvailabilityCalendar = (
   initialState: AvailabilityCalendarState,
   onSelectDate?: (date: IsoDate) => void,
-): AvailabilityCalendarComponent => {
+): AvailabilityCalendarComponent & {
+  showNotice: (message: string) => void;
+  clearNotice: () => void;
+} => {
   let state: Required<AvailabilityCalendarState> = normalizeCalendarState(initialState);
   let availableMonths = getAvailableMonths(state.apartment.bookedDates, state.today);
   let activeMonth = getInitialMonth(availableMonths, state.today);
   let inspectedBusyDate: IsoDate | null = null;
+  let customNoticeMessage: string | null = null;
 
   const monthTitleEl = h('h3', {
     id: 'calendar-month',
@@ -388,12 +385,13 @@ export const createAvailabilityCalendar = (
   const daysGridEl = h('div', { class: 'calendar__days' });
   const noticeDateEl = h('strong', { class: 'calendar__notice-date' });
   const noticeReasonEl = h('span', { class: 'calendar__notice-reason' });
+  const noticeTextEl = h('p', { class: 'calendar__notice-text' }, noticeDateEl, ' ', noticeReasonEl);
   const noticeHideBtn = h('button', { type: 'button', class: 'calendar__notice-close' }, 'Скрыть') as HTMLButtonElement;
 
   const noticeEl = h(
     'div',
     { class: 'calendar__notice', role: 'status', 'aria-live': 'polite' },
-    h('p', { class: 'calendar__notice-text' }, noticeDateEl, ' ', noticeReasonEl),
+    noticeTextEl,
     noticeHideBtn,
   );
 
@@ -401,6 +399,12 @@ export const createAvailabilityCalendar = (
   const summaryListEl = h('ul', { class: 'calendar__summary-list' });
 
   const renderNotice = (notice: BusyNoticeState | null): void => {
+    if (customNoticeMessage) {
+      noticeEl.hidden = false;
+      noticeTextEl.replaceChildren(h('span', { class: 'calendar__notice-reason' }, customNoticeMessage));
+      return;
+    }
+
     if (!notice) {
       noticeEl.hidden = true;
       return;
@@ -409,6 +413,7 @@ export const createAvailabilityCalendar = (
     noticeEl.hidden = false;
     noticeDateEl.textContent = `${notice.formattedDate}:`;
     noticeReasonEl.textContent = notice.reasonText;
+    noticeTextEl.replaceChildren(noticeDateEl, ' ', noticeReasonEl);
   };
 
   const render = (): void => {
@@ -425,9 +430,11 @@ export const createAvailabilityCalendar = (
         createDayNode(
           cell,
           (freeDate) => {
+            customNoticeMessage = null;
             onSelectDate?.(freeDate);
           },
           (busyDate) => {
+            customNoticeMessage = null;
             inspectedBusyDate = busyDate;
             render();
           },
@@ -444,6 +451,7 @@ export const createAvailabilityCalendar = (
 
   noticeHideBtn.addEventListener('click', () => {
     inspectedBusyDate = null;
+    customNoticeMessage = null;
     render();
   });
 
@@ -505,6 +513,17 @@ export const createAvailabilityCalendar = (
       }
 
       render();
+    },
+    showNotice: (message: string) => {
+      inspectedBusyDate = null;
+      customNoticeMessage = message;
+      render();
+    },
+    clearNotice: () => {
+      if (customNoticeMessage) {
+        customNoticeMessage = null;
+        render();
+      }
     },
   };
 };

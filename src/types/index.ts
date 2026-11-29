@@ -68,7 +68,7 @@ export interface Booking extends DateRange {
   id: string;
   propertyId: string;
   userId: string;
-  guestName?: string;
+  guestName: string;
   guests: number;
   totalPrice: number;
   status: BookingStatus;
@@ -141,4 +141,13 @@ export interface BusyNoticeState {
   iso: IsoDate;
   formattedDate: string;
   reasonText: string;
+}
+
+export interface ConfirmedBooking {
+  code: string;
+  guestName: string;
+  checkIn: IsoDate;
+  checkOut: IsoDate;
+  nights: number;
+  totalPrice: number;
 }
