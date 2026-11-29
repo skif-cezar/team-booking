@@ -1,14 +1,67 @@
-import { Apartment, Page, IsoDate, ConfirmedBooking } from '../../types';
+import { Apartment, Booking, BookingReason, IsoDate, Page } from '../../types';
 import { h, svg } from '../../utils/dom';
 import { createAvailabilityCalendar } from '../../components/AvailabilityCalendar/AvailabilityCalendar';
-import { saveBooking } from './bookingService';
+import {
+  buildBookedDatesFromBookings,
+  cancelBooking,
+  getActiveBookingsByProperty,
+  saveBooking,
+} from './bookingService';
 import { areBookedDatesAvailable, toUtc } from './booking';
 import { createAmenityIcon } from '../../utils/amenityIcons';
+import { MONTHS_GENITIVE_RU } from '../filtering/constants';
 import './BookingPage.scss';
-import { formatRuDate, pluralizeNights, formatPrice, pluralizeGuests } from '../../utils/parse';
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 const BUSY_RANGE_NOTICE = 'В выбранном промежутке есть занятые даты. Выберите свободный интервал подряд.';
+
+interface ConfirmedBooking {
+  code: string;
+  guestName: string;
+  checkIn: IsoDate;
+  checkOut: IsoDate;
+  nights: number;
+  totalPrice: number;
+}
+
+const formatRuDate = (iso: IsoDate): string => {
+  const [year, month, day] = iso.split('-');
+  return `${Number(day)} ${MONTHS_GENITIVE_RU[Number(month) - 1]} ${year}`;
+};
+
+const pluralizeNights = (count: number): string => {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return `${count} ночь`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return `${count} ночи`;
+  return `${count} ночей`;
+};
+
+const pluralizeGuests = (count: number): string => {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return `${count} гость`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return `${count} гостя`;
+  return `${count} гостей`;
+};
+
+const formatPrice = (price: number): string => (price === 0 ? 'Бесплатно' : `${price.toLocaleString('ru-RU')} ₽`);
+
+const countNightsBetween = (checkIn: IsoDate, checkOut: IsoDate): number => {
+  const start = toUtc(checkIn);
+  const end = toUtc(checkOut);
+  if (Number.isNaN(start) || Number.isNaN(end)) return 0;
+  const diff = Math.round((end - start) / MS_PER_DAY);
+  return diff > 0 ? diff : 0;
+};
+
+const mergeBookedDates = (
+  mockBookedDates: Record<IsoDate, BookingReason>,
+  userBookedDates: Record<IsoDate, BookingReason>,
+): Record<IsoDate, BookingReason> => ({
+  ...userBookedDates,
+  ...mockBookedDates,
+});
 
 const createPinIcon = (): SVGElement =>
   svg(
@@ -203,6 +256,55 @@ const createRulesSection = (apartment: Apartment): HTMLElement[] => [
   ),
 ];
 
+const createUserBookingsSection = (
+  bookings: readonly Booking[],
+  onCancelBooking: (bookingId: string) => void,
+): HTMLElement | null => {
+  if (bookings.length === 0) {
+    return null;
+  }
+
+  return h(
+    'section',
+    { class: 'booking-page__user-bookings', 'aria-label': 'Ваши бронирования' },
+    h('h2', null, `Ваши бронирования (${bookings.length})`),
+    h(
+      'ul',
+      { class: 'booking-page__user-bookings-list' },
+      ...bookings.map((booking) => {
+        const nights = countNightsBetween(booking.checkIn, booking.checkOut);
+        return h(
+          'li',
+          { class: 'booking-page__user-booking-item' },
+          h(
+            'div',
+            { class: 'booking-page__user-booking-info' },
+            h(
+              'strong',
+              { class: 'booking-page__user-booking-dates' },
+              `${formatRuDate(booking.checkIn)} — ${formatRuDate(booking.checkOut)}`,
+            ),
+            h(
+              'span',
+              { class: 'booking-page__user-booking-meta' },
+              `${booking.guestName} · ${pluralizeGuests(booking.guests)} · ${pluralizeNights(nights)} · ${booking.totalPrice.toLocaleString('ru-RU')} ₽`,
+            ),
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'booking-page__cancel-btn',
+              onClick: () => onCancelBooking(booking.id),
+            },
+            'Отменить бронь',
+          ),
+        );
+      }),
+    ),
+  );
+};
+
 export const createBookingPage = (apartment: Apartment): Page => {
   let checkIn: IsoDate | null = null;
   let checkOut: IsoDate | null = null;
@@ -213,13 +315,23 @@ export const createBookingPage = (apartment: Apartment): Page => {
 
   const container = h('div', { class: 'booking-page' });
 
+  const getEffectiveApartment = (): {
+    effectiveApartment: Apartment;
+    activeBookings: Booking[];
+  } => {
+    const activeBookings = getActiveBookingsByProperty(apartment.id);
+    const userBookedDates = buildBookedDatesFromBookings(activeBookings);
+    const effectiveApartment: Apartment = {
+      ...apartment,
+      bookedDates: mergeBookedDates(apartment.bookedDates, userBookedDates),
+    };
+
+    return { effectiveApartment, activeBookings };
+  };
+
   const getNightsCount = (): number => {
     if (!checkIn || !checkOut) return 0;
-    const start = toUtc(checkIn);
-    const end = toUtc(checkOut);
-    if (Number.isNaN(start) || Number.isNaN(end)) return 0;
-    const diff = Math.round((end - start) / MS_PER_DAY);
-    return diff > 0 ? diff : 0;
+    return countNightsBetween(checkIn, checkOut);
   };
 
   const calculatePricing = () => {
@@ -241,22 +353,6 @@ export const createBookingPage = (apartment: Apartment): Page => {
     };
   };
 
-  const calendar = createAvailabilityCalendar({ apartment }, (date) => {
-    if (!checkIn || (checkIn && checkOut)) {
-      checkIn = date;
-      checkOut = null;
-      calendar.clearNotice();
-      render();
-    } else if (date > checkIn) {
-      trySelectCheckOut(date);
-    } else {
-      checkIn = date;
-      checkOut = null;
-      calendar.clearNotice();
-      render();
-    }
-  });
-
   const trySelectCheckOut = (candidateOut: IsoDate): boolean => {
     if (!checkIn) {
       checkIn = candidateOut;
@@ -264,7 +360,8 @@ export const createBookingPage = (apartment: Apartment): Page => {
       return true;
     }
 
-    const isAvailable = areBookedDatesAvailable(apartment.bookedDates, {
+    const { effectiveApartment } = getEffectiveApartment();
+    const isAvailable = areBookedDatesAvailable(effectiveApartment.bookedDates, {
       checkIn,
       checkOut: candidateOut,
     });
@@ -282,7 +379,28 @@ export const createBookingPage = (apartment: Apartment): Page => {
     return true;
   };
 
-  const createBookingCard = (): HTMLElement => {
+  const calendar = createAvailabilityCalendar({ apartment }, (date) => {
+    if (!checkIn || (checkIn && checkOut)) {
+      checkIn = date;
+      checkOut = null;
+      calendar.clearNotice();
+      render();
+    } else if (date > checkIn) {
+      trySelectCheckOut(date);
+    } else {
+      checkIn = date;
+      checkOut = null;
+      calendar.clearNotice();
+      render();
+    }
+  });
+
+  const handleCancelBooking = (bookingId: string): void => {
+    cancelBooking(bookingId);
+    render();
+  };
+
+  const createBookingCard = (effectiveApartment: Apartment): HTMLElement => {
     const { nights, isDatesValid, servicesCount, servicesTotal, rentTotal, grandTotal } = calculatePricing();
     const isReady = isDatesValid && guestName.trim().length > 0;
 
@@ -302,39 +420,51 @@ export const createBookingPage = (apartment: Apartment): Page => {
         class: 'booking-page__cta',
         disabled: !isReady,
         onClick: () => {
-          if (checkIn && checkOut && nights > 0 && guestName.trim().length > 0) {
-            const bookingId = crypto.randomUUID();
-            const randomNum = Math.floor(1000 + Math.random() * 9000);
-            const code = `ГБ-${randomNum}`;
-
-            saveBooking({
-              id: bookingId,
-              propertyId: apartment.id,
-              userId: 'user-1',
-              guestName: guestName.trim(),
-              checkIn,
-              checkOut,
-              guests,
-              totalPrice: grandTotal,
-              status: 'confirmed',
-              createdAt: new Date().toISOString(),
-            });
-
-            confirmedBooking = {
-              code,
-              guestName: guestName.trim(),
-              checkIn,
-              checkOut,
-              nights,
-              totalPrice: grandTotal,
-            };
-
-            const card = container.querySelector('.booking-page__card');
-            if (card) {
-              card.querySelector('.booking-page__success')?.remove();
-              card.append(createSuccessBanner(confirmedBooking));
-            }
+          if (!checkIn || !checkOut || nights <= 0 || guestName.trim().length === 0) {
+            return;
           }
+
+          const isAvailable = areBookedDatesAvailable(effectiveApartment.bookedDates, {
+            checkIn,
+            checkOut,
+          });
+
+          if (!isAvailable) {
+            checkOut = null;
+            render();
+            calendar.showNotice(BUSY_RANGE_NOTICE);
+            return;
+          }
+
+          const bookingId = crypto.randomUUID();
+          const randomNum = Math.floor(1000 + Math.random() * 9000);
+          const code = `ГБ-${randomNum}`;
+
+          saveBooking({
+            id: bookingId,
+            propertyId: apartment.id,
+            userId: 'user-1',
+            guestName: guestName.trim(),
+            checkIn,
+            checkOut,
+            guests,
+            totalPrice: grandTotal,
+            status: 'confirmed',
+            createdAt: new Date().toISOString(),
+          });
+
+          confirmedBooking = {
+            code,
+            guestName: guestName.trim(),
+            checkIn,
+            checkOut,
+            nights,
+            totalPrice: grandTotal,
+          };
+
+          checkIn = null;
+          checkOut = null;
+          render();
         },
       },
       'Забронировать',
@@ -493,10 +623,14 @@ export const createBookingPage = (apartment: Apartment): Page => {
   };
 
   const render = () => {
+    const { effectiveApartment, activeBookings } = getEffectiveApartment();
+
     calendar.sync({
-      apartment,
+      apartment: effectiveApartment,
       selectedDates: [checkIn, checkOut].filter(Boolean) as IsoDate[],
     });
+
+    const userBookingsSection = createUserBookingsSection(activeBookings, handleCancelBooking);
 
     container.replaceChildren(
       createTopBar(apartment),
@@ -527,8 +661,9 @@ export const createBookingPage = (apartment: Apartment): Page => {
           ...createServicesSection(apartment, selectedServiceIds, render),
           ...createRulesSection(apartment),
           h('div', { class: 'booking-page__calendar-wrap' }, calendar.element),
+          ...(userBookingsSection ? [userBookingsSection] : []),
         ),
-        createBookingCard(),
+        createBookingCard(effectiveApartment),
       ),
     );
   };
