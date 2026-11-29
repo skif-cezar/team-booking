@@ -2,9 +2,21 @@ import { Apartment, Page, IsoDate } from '../../types';
 import { h, svg } from '../../utils/dom';
 import { createAvailabilityCalendar } from '../../components/AvailabilityCalendar/AvailabilityCalendar';
 import { saveBooking } from './bookingService';
+import { toUtc } from './booking';
 import { createAmenityIcon } from '../../utils/amenityIcons';
 import { MONTHS_GENITIVE_RU } from '../filtering/constants';
 import './BookingPage.scss';
+
+const MS_PER_DAY = 1000 * 60 * 60 * 24;
+
+interface ConfirmedBooking {
+  code: string;
+  guestName: string;
+  checkIn: IsoDate;
+  checkOut: IsoDate;
+  nights: number;
+  totalPrice: number;
+}
 
 const formatRuDate = (iso: IsoDate): string => {
   const [year, month, day] = iso.split('-');
@@ -17,6 +29,14 @@ const pluralizeNights = (count: number): string => {
   if (mod10 === 1 && mod100 !== 11) return `${count} ночь`;
   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return `${count} ночи`;
   return `${count} ночей`;
+};
+
+const pluralizeGuests = (count: number): string => {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return `${count} гость`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return `${count} гостя`;
+  return `${count} гостей`;
 };
 
 const formatPrice = (price: number): string => (price === 0 ? 'Бесплатно' : `${price.toLocaleString('ru-RU')} ₽`);
@@ -60,14 +80,7 @@ const createStarIcon = (): SVGElement =>
     }),
   );
 
-const createSuccessBanner = (booking: {
-  code: string;
-  guestName: string;
-  checkIn: IsoDate;
-  checkOut: IsoDate;
-  nights: number;
-  totalPrice: number;
-}): HTMLElement =>
+const createSuccessBanner = (booking: ConfirmedBooking): HTMLElement =>
   h(
     'div',
     { class: 'booking-page__success', role: 'status' },
@@ -92,23 +105,172 @@ const createSuccessBanner = (booking: {
     ),
   );
 
+const createTopBar = (apartment: Apartment): HTMLElement =>
+  h(
+    'div',
+    { class: 'booking-page__topbar' },
+    h(
+      'a',
+      { class: 'booking-page__back', href: '#/catalog' },
+      h('span', { class: 'booking-page__back-icon', 'aria-hidden': 'true' }, '←'),
+      'Назад к поиску жилья',
+    ),
+    h(
+      'a',
+      {
+        class: 'booking-page__external',
+        href: `#/booking/${apartment.slug}`,
+        target: '_blank',
+        rel: 'noopener noreferrer',
+      },
+      'Открыть в отдельной вкладке браузера',
+      h('span', { class: 'booking-page__external-icon', 'aria-hidden': 'true' }, '↗'),
+    ),
+  );
+
+const createHero = (apartment: Apartment): HTMLElement =>
+  h(
+    'header',
+    { class: 'booking-page__hero' },
+    h(
+      'div',
+      { class: 'booking-page__meta' },
+      h('span', { class: 'booking-page__category' }, apartment.category),
+      h('span', { class: 'booking-page__address' }, createPinIcon(), `${apartment.address} (${apartment.district})`),
+      h('span', { class: 'booking-page__dot', 'aria-hidden': 'true' }, '·'),
+      h(
+        'span',
+        { class: 'booking-page__rating' },
+        createStarIcon(),
+        `${apartment.rating} (${apartment.reviewsCount} отзывов)`,
+      ),
+    ),
+    h('h1', { class: 'booking-page__title' }, apartment.title),
+    h(
+      'p',
+      { class: 'booking-page__facts' },
+      `${apartment.rooms} комн. · ${apartment.areaSqm} м² · до ${apartment.maxGuests} гостя`,
+    ),
+  );
+
+const createAmenitiesSection = (apartment: Apartment): HTMLElement[] => [
+  h('h2', null, 'Удобства в квартире'),
+  h(
+    'div',
+    { class: 'booking-page__amenities' },
+    ...apartment.amenities.map((a) =>
+      h(
+        'div',
+        { class: 'booking-page__amenity' },
+        h('span', { class: 'booking-page__amenity-icon', 'aria-hidden': 'true' }, createAmenityIcon(a.icon)),
+        h('div', null, h('h3', null, a.title), h('p', null, a.note)),
+      ),
+    ),
+  ),
+];
+
+const createServicesSection = (
+  apartment: Apartment,
+  selectedServiceIds: Set<string>,
+  onToggle: () => void,
+): HTMLElement[] => [
+  h(
+    'div',
+    { class: 'booking-page__section-header' },
+    h('h2', null, 'Дополнительные услуги'),
+    h('span', { class: 'booking-page__section-hint' }, 'Отметьте нужные опции для добавления в расчёт'),
+  ),
+  h(
+    'div',
+    { class: 'booking-page__services' },
+    ...apartment.services.map((service) => {
+      const serviceKey = service.id || service.title;
+      return h(
+        'label',
+        { class: 'booking-page__service' },
+        h('input', {
+          type: 'checkbox',
+          class: 'booking-page__checkbox',
+          checked: selectedServiceIds.has(serviceKey),
+          onChange: (e: Event) => {
+            if ((e.target as HTMLInputElement).checked) {
+              selectedServiceIds.add(serviceKey);
+            } else {
+              selectedServiceIds.delete(serviceKey);
+            }
+            onToggle();
+          },
+        }),
+        h(
+          'div',
+          { class: 'booking-page__service-info' },
+          h('span', { class: 'booking-page__service-title' }, service.title),
+          h('p', { class: 'booking-page__service-desc' }, service.description),
+        ),
+        h(
+          'div',
+          { class: 'booking-page__service-price' },
+          h('span', { class: 'booking-page__price-amount' }, formatPrice(service.price)),
+          h('span', { class: 'booking-page__price-unit' }, service.unit),
+        ),
+      );
+    }),
+  ),
+];
+
+const createRulesSection = (apartment: Apartment): HTMLElement[] => [
+  h('h2', null, 'Правила дома'),
+  h(
+    'ol',
+    { class: 'booking-page__rules' },
+    ...apartment.houseRules.map((rule, index) =>
+      h(
+        'li',
+        { class: 'booking-page__rule' },
+        h('span', { class: 'booking-page__rule-num', 'aria-hidden': 'true' }, `0${index + 1}`),
+        rule,
+      ),
+    ),
+  ),
+];
+
 export const createBookingPage = (apartment: Apartment): Page => {
   let checkIn: IsoDate | null = null;
   let checkOut: IsoDate | null = null;
   let guests = 1;
   let guestName = '';
   const selectedServiceIds = new Set<string>();
-
-  let confirmedBooking: {
-    code: string;
-    guestName: string;
-    checkIn: IsoDate;
-    checkOut: IsoDate;
-    nights: number;
-    totalPrice: number;
-  } | null = null;
+  let confirmedBooking: ConfirmedBooking | null = null;
 
   const container = h('div', { class: 'booking-page' });
+
+  const getNightsCount = (): number => {
+    if (!checkIn || !checkOut) return 0;
+    const start = toUtc(checkIn);
+    const end = toUtc(checkOut);
+    if (Number.isNaN(start) || Number.isNaN(end)) return 0;
+    const diff = Math.round((end - start) / MS_PER_DAY);
+    return diff > 0 ? diff : 0;
+  };
+
+  const calculatePricing = () => {
+    const nights = getNightsCount();
+    const isDatesValid = nights > 0;
+    const selectedServices = apartment.services.filter((s) => selectedServiceIds.has(s.id || s.title));
+    const servicesCount = selectedServices.length;
+    const servicesTotal = selectedServices.reduce((sum, s) => sum + s.price, 0);
+    const rentTotal = nights * apartment.pricePerNight;
+    const grandTotal = (isDatesValid ? rentTotal : 0) + servicesTotal;
+
+    return {
+      nights,
+      isDatesValid,
+      servicesCount,
+      servicesTotal,
+      rentTotal,
+      grandTotal,
+    };
+  };
 
   const calendar = createAvailabilityCalendar({ apartment }, (date) => {
     if (!checkIn || (checkIn && checkOut)) {
@@ -123,30 +285,9 @@ export const createBookingPage = (apartment: Apartment): Page => {
     render();
   });
 
-  const getNightsCount = (): number => {
-    if (!checkIn || !checkOut) return 0;
-    const start = new Date(checkIn).getTime();
-    const end = new Date(checkOut).getTime();
-    const diff = Math.round((end - start) / (1000 * 60 * 60 * 24));
-    return diff > 0 ? diff : 0;
-  };
-
-  const render = () => {
-    calendar.sync({
-      apartment,
-      selectedDates: [checkIn, checkOut].filter(Boolean) as IsoDate[],
-    });
-
-    const nights = getNightsCount();
-    const isDatesValid = nights > 0;
+  const createBookingCard = (): HTMLElement => {
+    const { nights, isDatesValid, servicesCount, servicesTotal, rentTotal, grandTotal } = calculatePricing();
     const isReady = isDatesValid && guestName.trim().length > 0;
-
-    const selectedServices = apartment.services.filter((s) => selectedServiceIds.has(s.id || s.title));
-    const servicesCount = selectedServices.length;
-    const servicesTotal = selectedServices.reduce((sum, s) => sum + s.price, 0);
-
-    const rentTotal = nights * apartment.pricePerNight;
-    const grandTotal = (isDatesValid ? rentTotal : 0) + servicesTotal;
 
     const servicesSummaryRow =
       servicesCount > 0
@@ -204,13 +345,12 @@ export const createBookingPage = (apartment: Apartment): Page => {
 
     const guestOptions = Array.from({ length: apartment.maxGuests }, (_, i) => {
       const count = i + 1;
-      const label = count === 1 ? '1 гость' : count < 5 ? `${count} гостя` : `${count} гостей`;
-      return h('option', { value: String(count), selected: guests === count }, label);
+      return h('option', { value: String(count), selected: guests === count }, pluralizeGuests(count));
     });
 
     const successBanner = confirmedBooking ? createSuccessBanner(confirmedBooking) : null;
 
-    const bookingCard = h(
+    return h(
       'aside',
       { class: 'booking-page__booking' },
       h(
@@ -330,58 +470,17 @@ export const createBookingPage = (apartment: Apartment): Page => {
         ...(successBanner ? [successBanner] : []),
       ),
     );
+  };
 
-    const topBar = h(
-      'div',
-      { class: 'booking-page__topbar' },
-      h(
-        'a',
-        { class: 'booking-page__back', href: '#/catalog' },
-        h('span', { class: 'booking-page__back-icon', 'aria-hidden': 'true' }, '←'),
-        'Назад к поиску жилья',
-      ),
-      h(
-        'a',
-        {
-          class: 'booking-page__external',
-          href: `#/booking/${apartment.slug}`,
-          target: '_blank',
-          rel: 'noopener noreferrer',
-        },
-        'Открыть в отдельной вкладке браузера',
-        h('span', { class: 'booking-page__external-icon', 'aria-hidden': 'true' }, '↗'),
-      ),
-    );
-
-    const meta = h(
-      'div',
-      { class: 'booking-page__meta' },
-      h('span', { class: 'booking-page__category' }, apartment.category),
-      h('span', { class: 'booking-page__address' }, createPinIcon(), `${apartment.address} (${apartment.district})`),
-      h('span', { class: 'booking-page__dot', 'aria-hidden': 'true' }, '·'),
-      h(
-        'span',
-        { class: 'booking-page__rating' },
-        createStarIcon(),
-        `${apartment.rating} (${apartment.reviewsCount} отзывов)`,
-      ),
-    );
-
-    const facts = h(
-      'p',
-      { class: 'booking-page__facts' },
-      `${apartment.rooms} комн. · ${apartment.areaSqm} м² · до ${apartment.maxGuests} гостя`,
-    );
+  const render = () => {
+    calendar.sync({
+      apartment,
+      selectedDates: [checkIn, checkOut].filter(Boolean) as IsoDate[],
+    });
 
     container.replaceChildren(
-      topBar,
-      h(
-        'header',
-        { class: 'booking-page__hero' },
-        meta,
-        h('h1', { class: 'booking-page__title' }, apartment.title),
-        facts,
-      ),
+      createTopBar(apartment),
+      createHero(apartment),
       h(
         'div',
         { class: 'booking-page__layout' },
@@ -404,77 +503,12 @@ export const createBookingPage = (apartment: Apartment): Page => {
             h('h2', null, 'Подробное описание'),
             ...apartment.fullDescription.map((p) => h('p', null, p)),
           ),
-          h('h2', null, 'Удобства в квартире'),
-          h(
-            'div',
-            { class: 'booking-page__amenities' },
-            ...apartment.amenities.map((a) =>
-              h(
-                'div',
-                { class: 'booking-page__amenity' },
-                h('span', { class: 'booking-page__amenity-icon', 'aria-hidden': 'true' }, createAmenityIcon(a.icon)),
-                h('div', null, h('h3', null, a.title), h('p', null, a.note)),
-              ),
-            ),
-          ),
-          h(
-            'div',
-            { class: 'booking-page__section-header' },
-            h('h2', null, 'Дополнительные услуги'),
-            h('span', { class: 'booking-page__section-hint' }, 'Отметьте нужные опции для добавления в расчёт'),
-          ),
-          h(
-            'div',
-            { class: 'booking-page__services' },
-            ...apartment.services.map((service) => {
-              const serviceKey = service.id || service.title;
-              return h(
-                'label',
-                { class: 'booking-page__service' },
-                h('input', {
-                  type: 'checkbox',
-                  class: 'booking-page__checkbox',
-                  checked: selectedServiceIds.has(serviceKey),
-                  onChange: (e: Event) => {
-                    if ((e.target as HTMLInputElement).checked) {
-                      selectedServiceIds.add(serviceKey);
-                    } else {
-                      selectedServiceIds.delete(serviceKey);
-                    }
-                    render();
-                  },
-                }),
-                h(
-                  'div',
-                  { class: 'booking-page__service-info' },
-                  h('span', { class: 'booking-page__service-title' }, service.title),
-                  h('p', { class: 'booking-page__service-desc' }, service.description),
-                ),
-                h(
-                  'div',
-                  { class: 'booking-page__service-price' },
-                  h('span', { class: 'booking-page__price-amount' }, formatPrice(service.price)),
-                  h('span', { class: 'booking-page__price-unit' }, service.unit),
-                ),
-              );
-            }),
-          ),
-          h('h2', null, 'Правила дома'),
-          h(
-            'ol',
-            { class: 'booking-page__rules' },
-            ...apartment.houseRules.map((rule, index) =>
-              h(
-                'li',
-                { class: 'booking-page__rule' },
-                h('span', { class: 'booking-page__rule-num', 'aria-hidden': 'true' }, `0${index + 1}`),
-                rule,
-              ),
-            ),
-          ),
+          ...createAmenitiesSection(apartment),
+          ...createServicesSection(apartment, selectedServiceIds, render),
+          ...createRulesSection(apartment),
           h('div', { class: 'booking-page__calendar-wrap' }, calendar.element),
         ),
-        bookingCard,
+        createBookingCard(),
       ),
     );
   };

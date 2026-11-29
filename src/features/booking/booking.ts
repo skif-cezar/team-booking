@@ -6,7 +6,7 @@ export const ISO = /^\d{4}-\d{2}-\d{2}$/;
  * Переводит дату формата YYYY-MM-DD в UTC-timestamp на начало дня (00:00:00.000Z).
  * Использование UTC защищает от сдвигов часовых поясов и перехода на летнее/зимнее время.
  */
-const toUtc = (iso: string): number => Date.parse(`${iso}T00:00:00Z`);
+export const toUtc = (iso: string): number => Date.parse(`${iso}T00:00:00Z`);
 
 /** Сегодняшняя дата по локальному времени, YYYY-MM-DD */
 export const todayISO = (now: Date = new Date()): string => {
@@ -27,8 +27,6 @@ export const isValidDate = (value: string): boolean => {
     return false;
   }
 
-  // const normalizedIso = new Date(toUtc(value)).toISOString().slice(0, 10);
-  // return normalizedIso === value;
   const timestamp = toUtc(value);
 
   if (Number.isNaN(timestamp)) {
