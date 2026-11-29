@@ -505,6 +505,11 @@
     color: $color-text-muted;
   }
 
+  &__services-price {
+    font-weight: 700;
+    color: $color-text;
+  }
+
   &__guests-badge {
     padding: 0.25rem 0.625rem;
     border-radius: $radius-pill;

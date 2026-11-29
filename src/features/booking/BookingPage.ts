@@ -19,6 +19,8 @@ const pluralizeNights = (count: number): string => {
   return `${count} ночей`;
 };
 
+const formatPrice = (price: number): string => (price === 0 ? 'Бесплатно' : `${price.toLocaleString('ru-RU')} ₽`);
+
 const createPinIcon = (): SVGElement =>
   svg(
     'svg',
@@ -97,7 +99,6 @@ export const createBookingPage = (apartment: Apartment): Page => {
   let guestName = '';
   const selectedServiceIds = new Set<string>();
 
-  // Состояние для блока подтверждённой брони
   let confirmedBooking: {
     code: string;
     guestName: string;
@@ -109,7 +110,6 @@ export const createBookingPage = (apartment: Apartment): Page => {
 
   const container = h('div', { class: 'booking-page' });
 
-  // Инициализируем календарь доступности один раз
   const calendar = createAvailabilityCalendar({ apartment }, (date) => {
     if (!checkIn || (checkIn && checkOut)) {
       checkIn = date;
@@ -123,7 +123,6 @@ export const createBookingPage = (apartment: Apartment): Page => {
     render();
   });
 
-  // Подсчёт количества ночей
   const getNightsCount = (): number => {
     if (!checkIn || !checkOut) return 0;
     const start = new Date(checkIn).getTime();
@@ -142,13 +141,22 @@ export const createBookingPage = (apartment: Apartment): Page => {
     const isDatesValid = nights > 0;
     const isReady = isDatesValid && guestName.trim().length > 0;
 
-    // Считаем стоимость выбранных доп. услуг
-    const servicesTotal = apartment.services
-      .filter((s) => selectedServiceIds.has(s.id || s.title))
-      .reduce((sum, s) => sum + s.price, 0);
+    const selectedServices = apartment.services.filter((s) => selectedServiceIds.has(s.id || s.title));
+    const servicesCount = selectedServices.length;
+    const servicesTotal = selectedServices.reduce((sum, s) => sum + s.price, 0);
 
     const rentTotal = nights * apartment.pricePerNight;
-    const grandTotal = rentTotal + servicesTotal;
+    const grandTotal = (isDatesValid ? rentTotal : 0) + servicesTotal;
+
+    const servicesSummaryRow =
+      servicesCount > 0
+        ? h(
+            'div',
+            { class: 'booking-page__summary-row booking-page__summary-row--services' },
+            h('span', null, `Доп. услуги (${servicesCount})`),
+            h('span', { class: 'booking-page__services-price' }, `${servicesTotal.toLocaleString('ru-RU')} ₽`),
+          )
+        : null;
 
     const bookingAction = h(
       'button',
@@ -194,40 +202,14 @@ export const createBookingPage = (apartment: Apartment): Page => {
       'Забронировать',
     );
 
-    // Генерация опций для селекта гостей
     const guestOptions = Array.from({ length: apartment.maxGuests }, (_, i) => {
       const count = i + 1;
       const label = count === 1 ? '1 гость' : count < 5 ? `${count} гостя` : `${count} гостей`;
       return h('option', { value: String(count), selected: guests === count }, label);
     });
 
-    const successBanner = confirmedBooking
-      ? h(
-          'div',
-          { class: 'booking-page__success', role: 'status' },
-          h(
-            'div',
-            { class: 'booking-page__success-title' },
-            h('span', { class: 'booking-page__success-icon', 'aria-hidden': 'true' }, '📅'),
-            `Бронь ${confirmedBooking.code} оформлена`,
-          ),
-          h(
-            'p',
-            { class: 'booking-page__success-text' },
-            `${confirmedBooking.guestName}, ждём вас с ${formatRuDate(confirmedBooking.checkIn)} по ${formatRuDate(confirmedBooking.checkOut)} (${pluralizeNights(confirmedBooking.nights)}). Итоговая сумма `,
-            h('strong', null, `${confirmedBooking.totalPrice.toLocaleString('ru-RU')} ₽`),
-            ' — оплата при заселении наличными или картой. Гена уже протёр пульт!',
-          ),
-          h(
-            'div',
-            { class: 'booking-page__success-footer' },
-            h('span', { class: 'booking-page__success-check', 'aria-hidden': 'true' }, '✓'),
-            h('span', null, 'Заявка зафиксирована в тестовом режиме шаблона'),
-          ),
-        )
-      : null;
+    const successBanner = confirmedBooking ? createSuccessBanner(confirmedBooking) : null;
 
-    // Карточка бронирования (правая колонка)
     const bookingCard = h(
       'aside',
       { class: 'booking-page__booking' },
@@ -313,7 +295,7 @@ export const createBookingPage = (apartment: Apartment): Page => {
             onInput: (e: Event) => {
               guestName = (e.target as HTMLInputElement).value;
               const btn = container.querySelector('.booking-page__cta') as HTMLButtonElement;
-              if (btn) btn.disabled = !(isDatesValid && guestName.trim().length > 0);
+              if (btn) btn.disabled = !(getNightsCount() > 0 && guestName.trim().length > 0);
             },
           }),
         ),
@@ -328,14 +310,20 @@ export const createBookingPage = (apartment: Apartment): Page => {
               ? `${apartment.pricePerNight.toLocaleString('ru-RU')} ₽ × ${nights} сут.`
               : 'Выберите даты заезда и выезда',
           ),
-          h('span', null, isDatesValid ? `${rentTotal.toLocaleString('ru-RU')} ₽` : '—'),
+          h(
+            'span',
+            { class: 'booking-page__services-price' },
+            isDatesValid ? `${rentTotal.toLocaleString('ru-RU')} ₽` : '—',
+          ),
         ),
+
+        ...(servicesSummaryRow ? [servicesSummaryRow] : []),
 
         h(
           'div',
           { class: 'booking-page__total-row' },
           h('span', null, 'Итого'),
-          h('span', null, isDatesValid ? `${grandTotal.toLocaleString('ru-RU')} ₽` : '—'),
+          h('span', null, isDatesValid || servicesCount > 0 ? `${grandTotal.toLocaleString('ru-RU')} ₽` : '—'),
         ),
 
         bookingAction,
@@ -465,11 +453,7 @@ export const createBookingPage = (apartment: Apartment): Page => {
                 h(
                   'div',
                   { class: 'booking-page__service-price' },
-                  h(
-                    'span',
-                    { class: 'booking-page__price-amount' },
-                    service.price === 0 ? 'Бесплатно' : `${service.price.toLocaleString('ru-RU')} ₽`,
-                  ),
+                  h('span', { class: 'booking-page__price-amount' }, formatPrice(service.price)),
                   h('span', { class: 'booking-page__price-unit' }, service.unit),
                 ),
               );
