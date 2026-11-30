@@ -1,4 +1,4 @@
-import { CATEGORIES } from '../../data/properties';
+import { CATEGORIES } from '../../data/categories';
 import { ApartmentCategory } from '../../types';
 import { Control } from '../../types';
 import { h } from '../../utils/dom';

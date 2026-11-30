@@ -1,5 +1,5 @@
 import { Apartment, DateRange, IsoDate, SearchFilters, SortOrder } from '../../types';
-import { areBookedDatesAvailable, isRangeAvailable, isValidRange } from '../booking/booking';
+import { areBookedDatesAvailable, isRangeAvailable, isValidRange } from '../booking/bookingDates';
 
 /**
  * Поиск по названию, району и адресу: true, если название содержит введённый текст.

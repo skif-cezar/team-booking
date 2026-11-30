@@ -1,5 +1,5 @@
 import { Booking, BookingReason, IsoDate } from '../../types';
-import { toUtc } from './booking';
+import { toUtc } from './bookingDates';
 
 const STORAGE_KEY = 'team-booking-reservations';
 const MS_PER_DAY = 1000 * 60 * 60 * 24;

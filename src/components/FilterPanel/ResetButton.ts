@@ -1,4 +1,4 @@
-import { DEFAULT_FILTERS } from '../../features/filtering/constants';
+import { DEFAULT_FILTERS } from '../../features/filtering/filtersConstants';
 import { Control } from '../../types';
 import { h } from '../../utils/dom';
 

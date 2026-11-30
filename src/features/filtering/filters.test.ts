@@ -1,6 +1,6 @@
 import { Apartment, IsoDate } from '../../types';
-import { isValidDate, isValidRange } from '../booking/booking';
-import { DEFAULT_FILTERS } from './constants';
+import { isValidDate, isValidRange } from '../booking/bookingDates';
+import { DEFAULT_FILTERS } from './filtersConstants';
 import { applyFilters } from './filters';
 
 const createApartment = (overrides: Partial<Apartment> = {}): Apartment => ({

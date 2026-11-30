@@ -1,4 +1,4 @@
-import { SORT_ORDERS, SORT_LABELS } from '../../features/filtering/constants';
+import { SORT_ORDERS, SORT_LABELS } from '../../features/filtering/filtersConstants';
 import { Control, SortOrder } from '../../types';
 import { h } from '../../utils/dom';
 import { parseSort } from '../../utils/parse';
