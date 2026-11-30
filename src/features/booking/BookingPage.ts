@@ -9,8 +9,8 @@ import {
 } from './bookingService';
 import { areBookedDatesAvailable, toUtc } from './booking';
 import { createAmenityIcon } from '../../utils/amenityIcons';
-import { formatPrice, formatRuDate, pluralizeGuests, pluralizeNights } from '../../utils/parse';
 import './BookingPage.scss';
+import { formatRuDate, pluralizeNights, formatPrice, pluralizeGuests } from '../../utils/format';
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 const BUSY_RANGE_NOTICE = 'В выбранном промежутке есть занятые даты. Выберите свободный интервал подряд.';
