@@ -37,5 +37,5 @@
 
 - Деплой: https://skif-cezar-team-booking.netlify.app/
 - Общий репозиторий: https://github.com/skif-cezar/team-booking
-- Доска задач: https://github.com/skif-cezar/team-booking/issues?q=is%3Aissue+state%3Aclosed
+- Доска задач: https://github.com/users/skif-cezar/projects/1
 - Интервью в роли кандидата: [https://www.youtube.com/watch?v=5X7WBwLUqFU](https://www.youtube.com/watch?v=5X7WBwLUqFU)
