@@ -1,14 +1,15 @@
-import { AboutUs } from '../components/AboutUs/AboutUs';
-import { Footer } from '../components/footer/Footer';
-import { Header } from '../components/header/Header';
+import { AboutUs } from '../pages/AboutPage/AboutPage';
 import { h } from '../utils/dom';
 import { DEFAULT_ROUTE, getActivePath, RoutePath, ROUTES, shouldScrollToCatalog } from './routes';
 import './App.scss';
-import { AppOptions, Page } from '../types';
-import { CatalogPage } from '../components/Catalog/CatalogPage';
-import { createBookingPage } from '../features/booking/BookingPage';
-import { store } from '../features/filtering/store';
-import { APARTMENTS } from '../data/properties';
+import { Page } from '../types';
+import { AppOptions } from './appTypes';
+import { CatalogPage } from '../pages/CatalogPage/CatalogPage';
+import { createBookingPage } from '../pages/BookingPage/BookingPage';
+import { store } from '../features/filtering/filtersStore';
+import { APARTMENTS } from '../data/apartments';
+import { Footer } from '../components/footer/Footer';
+import { Header } from '../components/header/Header';
 
 /** Сколько пузырей описано в App.scss (список $bubbles) */
 const BUBBLES_COUNT = 8;

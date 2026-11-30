@@ -1,4 +1,4 @@
-import { Store } from '../../features/filtering/store';
+import { Store } from '../../features/filtering/filtersStore';
 import { Control, SearchFilters } from '../../types';
 import { h } from '../../utils/dom';
 import { createCategorySelect } from './CategorySelect';
